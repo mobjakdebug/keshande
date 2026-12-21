@@ -1,0 +1,6 @@
+{
+  "name": "کشنده",
+  "description": "حل‌کننده هوشمند آزمون و تکالیف با خروجی دست‌خط طبیعی فارسی روی پاسخ‌برگ واقعی، شبیه عکس گرفته شده با دوربین.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

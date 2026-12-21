@@ -1,0 +1,218 @@
+[
+  {
+    "page": "fluid_1.png",
+    "width": 520,
+    "ink_pixels": 18578,
+    "paper_bg": 239.7,
+    "ink_rgb_median": [
+      130,
+      138,
+      169
+    ],
+    "ink_lum_std": 42.9,
+    "pressure_variance": 0.392,
+    "slant_deg_median": -0.16,
+    "slant_deg_iqr": 8.2,
+    "stroke_width_median_px": 2,
+    "stroke_width_ratio": 0.00385,
+    "ink_density": 0.0907
+  },
+  {
+    "page": "fluid_2.png",
+    "width": 520,
+    "ink_pixels": 26082,
+    "paper_bg": 232.3,
+    "ink_rgb_median": [
+      140,
+      130,
+      152
+    ],
+    "ink_lum_std": 40.9,
+    "pressure_variance": 0.385,
+    "slant_deg_median": -2.79,
+    "slant_deg_iqr": 31.07,
+    "stroke_width_median_px": 2,
+    "stroke_width_ratio": 0.00385,
+    "ink_density": 0.1129
+  },
+  {
+    "page": "geom_1.png",
+    "width": 520,
+    "ink_pixels": 22634,
+    "paper_bg": 231.3,
+    "ink_rgb_median": [
+      130,
+      122,
+      123
+    ],
+    "ink_lum_std": 43.3,
+    "pressure_variance": 0.383,
+    "slant_deg_median": 2.94,
+    "slant_deg_iqr": 27.78,
+    "stroke_width_median_px": 2,
+    "stroke_width_ratio": 0.00385,
+    "ink_density": 0.0998
+  },
+  {
+    "page": "geom_2.png",
+    "width": 520,
+    "ink_pixels": 5688,
+    "paper_bg": 230.7,
+    "ink_rgb_median": [
+      138,
+      133,
+      133
+    ],
+    "ink_lum_std": 46.5,
+    "pressure_variance": 0.422,
+    "slant_deg_median": 2.57,
+    "slant_deg_iqr": 30.29,
+    "stroke_width_median_px": 2,
+    "stroke_width_ratio": 0.00385,
+    "ink_density": 0.066
+  },
+  {
+    "page": "math1_1.png",
+    "width": 520,
+    "ink_pixels": 20518,
+    "paper_bg": 230.1,
+    "ink_rgb_median": [
+      157,
+      147,
+      147
+    ],
+    "ink_lum_std": 44.6,
+    "pressure_variance": 0.459,
+    "slant_deg_median": -1.15,
+    "slant_deg_iqr": 27.58,
+    "stroke_width_median_px": 2,
+    "stroke_width_ratio": 0.00385,
+    "ink_density": 0.122
+  },
+  {
+    "page": "math1_2.png",
+    "width": 520,
+    "ink_pixels": 26140,
+    "paper_bg": 236.7,
+    "ink_rgb_median": [
+      172,
+      164,
+      166
+    ],
+    "ink_lum_std": 41.3,
+    "pressure_variance": 0.463,
+    "slant_deg_median": -0.48,
+    "slant_deg_iqr": 26.84,
+    "stroke_width_median_px": 2,
+    "stroke_width_ratio": 0.00385,
+    "ink_density": 0.1175
+  },
+  {
+    "page": "math2_1.png",
+    "width": 520,
+    "ink_pixels": 15083,
+    "paper_bg": 235.2,
+    "ink_rgb_median": [
+      140,
+      129,
+      131
+    ],
+    "ink_lum_std": 51.1,
+    "pressure_variance": 0.443,
+    "slant_deg_median": -1.31,
+    "slant_deg_iqr": 18.91,
+    "stroke_width_median_px": 2,
+    "stroke_width_ratio": 0.00385,
+    "ink_density": 0.0731
+  },
+  {
+    "page": "math2_2.png",
+    "width": 520,
+    "ink_pixels": 19389,
+    "paper_bg": 237.3,
+    "ink_rgb_median": [
+      160,
+      145,
+      142
+    ],
+    "ink_lum_std": 40.6,
+    "pressure_variance": 0.411,
+    "slant_deg_median": -1.8,
+    "slant_deg_iqr": 17.92,
+    "stroke_width_median_px": 2,
+    "stroke_width_ratio": 0.00385,
+    "ink_density": 0.0867
+  },
+  {
+    "page": "phys1_1.png",
+    "width": 520,
+    "ink_pixels": 24522,
+    "paper_bg": 234.2,
+    "ink_rgb_median": [
+      139,
+      135,
+      142
+    ],
+    "ink_lum_std": 47.4,
+    "pressure_variance": 0.431,
+    "slant_deg_median": -0.72,
+    "slant_deg_iqr": 27.54,
+    "stroke_width_median_px": 2,
+    "stroke_width_ratio": 0.00385,
+    "ink_density": 0.1089
+  },
+  {
+    "page": "phys1_2.png",
+    "width": 520,
+    "ink_pixels": 19672,
+    "paper_bg": 232.4,
+    "ink_rgb_median": [
+      132,
+      142,
+      152
+    ],
+    "ink_lum_std": 45.0,
+    "pressure_variance": 0.421,
+    "slant_deg_median": -0.99,
+    "slant_deg_iqr": 27.74,
+    "stroke_width_median_px": 2,
+    "stroke_width_ratio": 0.00385,
+    "ink_density": 0.102
+  },
+  {
+    "page": "phys2_1.png",
+    "width": 520,
+    "ink_pixels": 23520,
+    "paper_bg": 242.1,
+    "ink_rgb_median": [
+      162,
+      153,
+      152
+    ],
+    "ink_lum_std": 47.6,
+    "pressure_variance": 0.475,
+    "slant_deg_median": 2.42,
+    "slant_deg_iqr": 30.27,
+    "stroke_width_median_px": 2,
+    "stroke_width_ratio": 0.00385,
+    "ink_density": 0.1081
+  },
+  {
+    "page": "phys2_2.png",
+    "width": 520,
+    "ink_pixels": 21551,
+    "paper_bg": 241.8,
+    "ink_rgb_median": [
+      147,
+      138,
+      138
+    ],
+    "ink_lum_std": 40.3,
+    "pressure_variance": 0.374,
+    "slant_deg_median": 0.49,
+    "slant_deg_iqr": 25.36,
+    "stroke_width_median_px": 2,
+    "stroke_width_ratio": 0.00385,
+    "ink_density": 0.0982
+  }
+]
