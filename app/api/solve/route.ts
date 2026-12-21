@@ -42,7 +42,8 @@ async function requestOwnModel(
   model: string,
   apiKey: string,
   systemInstruction: string,
-  inputParts: Array<{ type: 'text'; text: string } | { type: 'image' | 'document'; mime_type: string; data: string }>
+  inputParts: Array<{ type: 'text'; text: string } | { type: 'image' | 'document'; mime_type: string; data: string }>,
+  requestSignal?: AbortSignal
 ): Promise<unknown> {
   const baseUrl = new URL(endpoint);
   if (baseUrl.protocol !== 'https:' && baseUrl.hostname !== 'localhost' && baseUrl.hostname !== '127.0.0.1') {
@@ -85,11 +86,15 @@ async function requestOwnModel(
         { role: 'user', content },
       ],
     }),
-    signal: AbortSignal.timeout(30_000),
+    signal: requestSignal ?? AbortSignal.timeout(55_000),
   });
   if (!response.ok) {
     const providerMessage = (await response.text()).slice(0, 500);
-    throw new Error(`مدل اختصاصی خطای ${response.status} داد: ${providerMessage || response.statusText}`);
+    const details = providerMessage || response.statusText;
+    if (response.status === 404 && /no active credentials|provider.*credential|model_not_found/i.test(details)) {
+      throw new Error(`ارائه‌دهندهٔ انتخاب‌شده برای این مدل اعتبار فعال ندارد: ${details}`);
+    }
+    throw new Error(`مدل اختصاصی خطای ${response.status} داد: ${details}`);
   }
   const data = await response.json();
   const messageContent = data?.choices?.[0]?.message?.content;
@@ -362,7 +367,8 @@ export async function POST(req: NextRequest) {
         body.solverModel.model.trim(),
         body.solverModel.apiKey ?? '',
         SYSTEM_INSTRUCTION,
-        inputParts
+        inputParts,
+        req.signal
       );
     } else {
       const interaction = await getGeminiClient().interactions.create({
@@ -536,6 +542,13 @@ export async function POST(req: NextRequest) {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'خطای نامشخص در ارتباط با سرور حل سوالات';
     console.error('Keshande /api/solve error:', message);
+
+    if (err instanceof Error && err.name === 'TimeoutError') {
+      return NextResponse.json(
+        { error: 'مدل انتخابی در زمان مجاز پاسخ نداد. درخواست را کوتاه‌تر کنید یا از مدل سریع‌تری استفاده کنید.' },
+        { status: 504 }
+      );
+    }
 
     if (message.includes('API_KEY') || message.includes('403') || message.includes('PERMISSION_DENIED')) {
       return NextResponse.json(
