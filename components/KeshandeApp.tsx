@@ -304,48 +304,48 @@ export default function KeshandeApp() {
     }
   };
 
-  const handleRetrainModel = async (file: File) => {
+  const handleRetrainModel = async (files: File[]) => {
     setError(null);
     setIsRetraining(true);
     try {
-      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-      let sampleUrl = '';
-      if (isPdf) {
-        const pages = await renderPdfToSheetPages(file, {
-          scale: 1.0,
-          maxPages: 1,
-          quality: 0.85,
-        });
-        sampleUrl = pages[0]?.imageUrl || '';
-      } else {
-        sampleUrl = await readFileAsDataUrl(file);
-      }
-      if (!sampleUrl) return;
-      const img = await loadImage(sampleUrl);
-      if (!img) return;
-
-      const features = extractHandwritingFeaturesFromImage(img);
-      const dominantHex = features.dominantHex || extractDominantInkColor(img);
-
-      // Blend extracted page kinematics into the author dataset stats
       const prevStats = styleModel.stats;
-      const nextCount = prevStats.sourceCount + 1;
-      const blend = (a: number, b: number | undefined) =>
-        typeof b === 'number' && Number.isFinite(b) ? a * 0.72 + b * 0.28 : a;
-
-      const nextStats = {
-        ...prevStats,
-        sourceCount: nextCount,
-        pagesAnalyzed: prevStats.pagesAnalyzed + 1,
-        meanSlantDeg: Number(blend(prevStats.meanSlantDeg, features.meanSlantDeg).toFixed(2)),
-        slantSpreadDeg: Number(blend(prevStats.slantSpreadDeg, features.slantSpreadDeg).toFixed(2)),
-        pressureVariance: Number(blend(prevStats.pressureVariance, features.pressureVariance).toFixed(3)),
-        strokeWidthRatio: Number(blend(prevStats.strokeWidthRatio, features.strokeWidthRatio).toFixed(5)),
-        inkDensity: Number(blend(prevStats.inkDensity, features.inkDensity).toFixed(4)),
+      let nextStats = { ...prevStats };
+      let dominantHex = prevStats.graphiteHex;
+      let addedPages = 0;
+      for (const file of files) {
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+        const sampleUrls = isPdf
+          ? (await renderPdfToSheetPages(file, { scale: 1, maxPages: Number.MAX_SAFE_INTEGER, quality: 0.85 })).map((page) => page.imageUrl)
+          : [await readFileAsDataUrl(file)];
+        for (const sampleUrl of sampleUrls) {
+          if (!sampleUrl) continue;
+          const img = await loadImage(sampleUrl);
+          if (!img) continue;
+          const features = extractHandwritingFeaturesFromImage(img);
+          dominantHex = features.dominantHex || extractDominantInkColor(img);
+          const weight = 1 / (addedPages + 2);
+          const blend = (a: number, b: number | undefined) =>
+            typeof b === 'number' && Number.isFinite(b) ? a * (1 - weight) + b * weight : a;
+          nextStats = {
+            ...nextStats,
+            meanSlantDeg: blend(nextStats.meanSlantDeg, features.meanSlantDeg),
+            slantSpreadDeg: blend(nextStats.slantSpreadDeg, features.slantSpreadDeg),
+            pressureVariance: blend(nextStats.pressureVariance, features.pressureVariance),
+            strokeWidthRatio: blend(nextStats.strokeWidthRatio, features.strokeWidthRatio),
+            inkDensity: blend(nextStats.inkDensity, features.inkDensity),
+          };
+          addedPages++;
+        }
+      }
+      if (!addedPages) throw new Error('No readable handwriting pages');
+      nextStats = {
+        ...nextStats,
+        sourceCount: prevStats.sourceCount + files.length,
+        pagesAnalyzed: prevStats.pagesAnalyzed + addedPages,
         graphiteHex: dominantHex,
       };
 
-      const samples = buildTrainingSamplesFromStats(nextStats, 180, Date.now() % 100000);
+      const samples = buildTrainingSamplesFromStats(nextStats, Math.max(180, addedPages * 60), Date.now() % 100000);
       const retrained = trainStyleModel(
         { ...styleModel, stats: nextStats },
         samples,
@@ -375,7 +375,35 @@ export default function KeshandeApp() {
   };
 
   const handleUploadHandwritingSample = async (file: File) => {
-    await handleRetrainModel(file);
+    await handleRetrainModel([file]);
+  };
+
+  const handleExportModel = () => {
+    const blob = new Blob([JSON.stringify(styleModel, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'keshande-handwriting-model.json';
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportModel = async (file: File) => {
+    try {
+      const imported = JSON.parse(await file.text()) as StyleNeuralWeights;
+      const [nIn, nH1, nH2, nOut] = imported.arch;
+      if (
+        imported.version !== 2 ||
+        ![imported.w1?.length === nIn * nH1, imported.b1?.length === nH1,
+          imported.w2?.length === nH1 * nH2, imported.b2?.length === nH2,
+          imported.w3?.length === nH2 * nOut, imported.b3?.length === nOut].every(Boolean) ||
+        ![...imported.w1, ...imported.b1, ...imported.w2, ...imported.b2, ...imported.w3, ...imported.b3].every(Number.isFinite)
+      ) throw new Error('Invalid model');
+      setStyleModel(imported);
+      window.localStorage.setItem(MODEL_STORAGE_KEY, JSON.stringify(imported));
+    } catch {
+      setError('فایل مدل معتبر نیست یا با این نسخه سازگار نیست.');
+    }
   };
 
   const handleLoadSample = async (which: 'descriptive' | 'mcq' | 'allameh') => {
@@ -727,7 +755,9 @@ export default function KeshandeApp() {
                 styleModel={styleModel}
                 isRetraining={isRetraining}
                 onUploadHandwritingSample={handleUploadHandwritingSample}
-                onRetrainModel={handleRetrainModel}
+                onRetrainModel={(files) => void handleRetrainModel(files)}
+                onImportModel={(file) => void handleImportModel(file)}
+                onExportModel={handleExportModel}
                 onResetDefaults={() => {
                   setHandwriting(DEFAULT_HANDWRITING_SETTINGS);
                   setCamera(activeExam.isCustomSheet ? CLEAN_SCAN_CAMERA : DEFAULT_CAMERA_SETTINGS);

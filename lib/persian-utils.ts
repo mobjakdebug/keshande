@@ -32,6 +32,11 @@ export function toPersianDigits(input: string | number): string {
   });
 }
 
+/** Localizes all digit glyphs in user-facing numeric text, including superscripts and subscripts. */
+export function localizePersianDigits(input: string): string {
+  return input.replace(/[0-9٠-٩]/g, (digit) => toPersianDigits(digit));
+}
+
 /** Converts Persian and Arabic-Indic digits back to ASCII 0-9. */
 export function toEnglishDigits(input: string | number): string {
   const str = String(input);

@@ -26,7 +26,9 @@ interface StudioControlsProps {
   isRetraining: boolean;
   onResetDefaults: () => void;
   onUploadHandwritingSample: (file: File) => void;
-  onRetrainModel: (file: File) => void;
+  onRetrainModel: (files: File[]) => void;
+  onImportModel: (file: File) => void;
+  onExportModel: () => void;
 }
 
 const INK_ORDER: Array<Exclude<InkColorId, 'custom'>> = ['pencil', 'bic-blue', 'navy', 'black'];
@@ -58,9 +60,12 @@ export default function StudioControls({
   onResetDefaults,
   onUploadHandwritingSample,
   onRetrainModel,
+  onImportModel,
+  onExportModel,
 }: StudioControlsProps) {
   const sampleInputRef = useRef<HTMLInputElement>(null);
   const retrainInputRef = useRef<HTMLInputElement>(null);
+  const modelInputRef = useRef<HTMLInputElement>(null);
 
   const updateH = <K extends keyof HandwritingSettings>(key: K, value: HandwritingSettings[K]) => {
     onHandwritingChange({ ...handwriting, [key]: value });
@@ -173,10 +178,11 @@ export default function StudioControls({
             ref={retrainInputRef}
             type="file"
             accept="image/*,application/pdf"
+            multiple
             className="hidden"
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) onRetrainModel(f);
+              const files = Array.from(e.target.files ?? []);
+              if (files.length) onRetrainModel(files);
               e.target.value = '';
             }}
           />
@@ -197,6 +203,21 @@ export default function StudioControls({
                 : 'افزودن نمونه و بازآموزی شبکه عصبی'}
             </span>
           </button>
+          <input
+            ref={modelInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onImportModel(file);
+              e.target.value = '';
+            }}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={onExportModel} className="rounded-lg border border-[#ddd9ce] bg-white px-2 py-2 text-xs font-medium text-[#16202e] hover:border-[#1d4ed8]">دانلود مدل آموزش‌دیده</button>
+            <button type="button" onClick={() => modelInputRef.current?.click()} className="rounded-lg border border-[#ddd9ce] bg-white px-2 py-2 text-xs font-medium text-[#16202e] hover:border-[#1d4ed8]">واردکردن / ادامه آموزش</button>
+          </div>
         </div>
       </section>
 
@@ -238,10 +259,11 @@ export default function StudioControls({
           ref={sampleInputRef}
           type="file"
           accept="image/*,application/pdf"
+          multiple
           className="hidden"
           onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) onUploadHandwritingSample(f);
+            const files = Array.from(e.target.files ?? []);
+            if (files[0]) onUploadHandwritingSample(files[0]);
             e.target.value = '';
           }}
         />

@@ -11,7 +11,7 @@ import {
   DEFAULT_MOHAMMAD_STATS,
   type StyleNeuralWeights,
 } from './neural-handwriting-model';
-import { createSeededRng, hashString, toPersianDigits } from './persian-utils';
+import { createSeededRng, hashString, localizePersianDigits, toPersianDigits } from './persian-utils';
 import { denormalizeBox, fitSheetRect, type PixelBox } from './sheet-layout';
 import type {
   CameraSettings,
@@ -370,7 +370,7 @@ function measureScriptText(
   fontFamily: string,
   settings: HandwritingSettings
 ): number {
-  const normalized = normalizeSimpleMathSymbols(rawText);
+  const normalized = normalizeSimpleMathSymbols(settings.usePersianDigits ? localizePersianDigits(rawText) : rawText);
   if (!/[_^]/.test(normalized)) {
     const t = settings.usePersianDigits ? toPersianDigits(normalized) : normalized;
     const isRtl = hasPersianLetters(t);
@@ -400,6 +400,7 @@ function paintNeuralTextRun(
   neural: NeuralRenderCtx
 ): number {
   if (!text) return 0;
+  text = settings.usePersianDigits ? localizePersianDigits(text) : text;
   // IMPORTANT: Check Persian LETTERS only — never Persian digits ۰-۹ — so numeric fractions & `۱)` stay LTR!
   const isRtl = align === 'right' || (align === 'center' && hasPersianLetters(text));
   const totalW = measureStrokeText(text, emPx, isRtl, settings.mergeDoubleDots);
@@ -407,7 +408,7 @@ function paintNeuralTextRun(
 
   const baseWidthPx = Math.max(1.15, emPx * 0.078 * settings.strokeThickness);
   const nat = settings.naturalness / 100;
-  const chars = Array.from(text);
+  const chars = Array.from(settings.usePersianDigits ? localizePersianDigits(text) : text);
 
   if (isRtl) {
     const startRight = align === 'center' ? x + totalW / 2 : x;
@@ -472,7 +473,8 @@ function paintNeuralTextRun(
               neural.revealRatio >= 1
                 ? 1
                 : Math.max(0, Math.min(1, neural.revealRatio * totalChars - emitted));
-            const glyph = LATIN_AND_DIGIT_STROKES[ch] ?? getPersianStrokeGlyph(ch, 'isolated', settings.mergeDoubleDots);
+            const glyphChar = settings.usePersianDigits ? localizePersianDigits(ch) : ch;
+            const glyph = LATIN_AND_DIGIT_STROKES[glyphChar] ?? getPersianStrokeGlyph(glyphChar, 'isolated', settings.mergeDoubleDots);
             const gw = glyph.width * emPx;
             if (charReveal > 0) {
               paintNeuralGlyphStrokes({
@@ -551,8 +553,9 @@ function paintNeuralTextRun(
       neural.revealRatio >= 1
         ? 1
         : Math.max(0, Math.min(1, neural.revealRatio * totalChars - i));
+    const glyphChar = settings.usePersianDigits ? localizePersianDigits(ch) : ch;
     const glyph =
-      LATIN_AND_DIGIT_STROKES[ch] ?? getPersianStrokeGlyph(ch, 'isolated', settings.mergeDoubleDots);
+      LATIN_AND_DIGIT_STROKES[glyphChar] ?? getPersianStrokeGlyph(glyphChar, 'isolated', settings.mergeDoubleDots);
     const gw = glyph.width * emPx;
     if (charReveal > 0 && glyph.strokes.length > 0) {
       paintNeuralGlyphStrokes({

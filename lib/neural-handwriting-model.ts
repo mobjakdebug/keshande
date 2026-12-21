@@ -247,6 +247,7 @@ export function trainStyleModel(
   options?: { epochs?: number; learningRate?: number; momentum?: number; onEpoch?: (epoch: number, loss: number) => void }
 ): StyleNeuralWeights {
   const epochs = options?.epochs ?? 32;
+  if (samples.length === 0) return { ...baseModel, lossHistory: [] };
   const lr = options?.learningRate ?? 0.045;
   const mom = options?.momentum ?? 0.72;
   const [nIn, nH1, nH2, nOut] = baseModel.arch;
