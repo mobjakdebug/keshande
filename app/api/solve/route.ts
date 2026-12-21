@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { geminiClient, SOLVER_MODEL } from '@/lib/gemini';
+import { getGeminiClient, SOLVER_MODEL } from '@/lib/gemini';
 import { extractJsonFromText, getTodayPersianDate, parseDataUrl } from '@/lib/persian-utils';
 import {
   computeAutoLinedBoxes,
@@ -45,15 +45,17 @@ async function requestOwnModel(
   inputParts: Array<{ type: 'text'; text: string } | { type: 'image' | 'document'; mime_type: string; data: string }>,
   temperature: number
 ): Promise<unknown> {
-    const baseUrl = new URL(endpoint);
+  const baseUrl = new URL(endpoint);
   if (baseUrl.protocol !== 'https:' && baseUrl.hostname !== 'localhost' && baseUrl.hostname !== '127.0.0.1') {
     throw new Error('آدرس مدل باید HTTPS یا localhost باشد.');
   }
   if (baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash) {
     throw new Error('نام کاربری، کلید و پارامترها را در فیلدهای جداگانه وارد کنید؛ URL باید آدرس پایه API باشد.');
   }
-  const basePath = baseUrl.pathname.replace(/\/$/, '');
-  baseUrl.pathname = `${basePath}/chat/completions`.replace(/\/{2,}/g, '/');
+  const existingPath = baseUrl.pathname.replace(/\/$/, '');
+  if (!existingPath.endsWith('/chat/completions')) {
+    baseUrl.pathname = `${existingPath}/chat/completions`.replace(/\/{2,}/g, '/');
+  }
   const url = baseUrl;
   const content: Array<Record<string, unknown>> = [];
   for (const part of inputParts) {
@@ -81,9 +83,12 @@ async function requestOwnModel(
         { role: 'user', content },
       ],
     }),
-    signal: AbortSignal.timeout(55_000),
+    signal: AbortSignal.timeout(30_000),
   });
-  if (!response.ok) throw new Error(`مدل اختصاصی پاسخ ناموفق داد (${response.status}).`);
+  if (!response.ok) {
+    const providerMessage = (await response.text()).slice(0, 500);
+    throw new Error(`مدل اختصاصی خطای ${response.status} داد: ${providerMessage || response.statusText}`);
+  }
   const data = await response.json();
   const messageContent = data?.choices?.[0]?.message?.content;
   if (typeof messageContent !== 'string' && !Array.isArray(messageContent)) {
@@ -359,7 +364,7 @@ export async function POST(req: NextRequest) {
         thinkingLevel === 'high' ? 0.25 : 0.1
       );
     } else {
-      const interaction = await geminiClient.interactions.create({
+      const interaction = await getGeminiClient().interactions.create({
         model: SOLVER_MODEL,
         system_instruction: SYSTEM_INSTRUCTION,
         input: inputParts,
