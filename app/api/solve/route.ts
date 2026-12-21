@@ -42,8 +42,7 @@ async function requestOwnModel(
   model: string,
   apiKey: string,
   systemInstruction: string,
-  inputParts: Array<{ type: 'text'; text: string } | { type: 'image' | 'document'; mime_type: string; data: string }>,
-  temperature: number
+  inputParts: Array<{ type: 'text'; text: string } | { type: 'image' | 'document'; mime_type: string; data: string }>
 ): Promise<unknown> {
   const baseUrl = new URL(endpoint);
   if (baseUrl.protocol !== 'https:' && baseUrl.hostname !== 'localhost' && baseUrl.hostname !== '127.0.0.1') {
@@ -76,7 +75,7 @@ async function requestOwnModel(
     },
     body: JSON.stringify({
       model,
-      temperature,
+      temperature: 1,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemInstruction },
@@ -360,8 +359,7 @@ export async function POST(req: NextRequest) {
         body.solverModel.model.trim(),
         body.solverModel.apiKey ?? '',
         SYSTEM_INSTRUCTION,
-        inputParts,
-        thinkingLevel === 'high' ? 0.25 : 0.1
+        inputParts
       );
     } else {
       const interaction = await getGeminiClient().interactions.create({
