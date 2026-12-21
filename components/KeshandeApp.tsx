@@ -110,6 +110,7 @@ export default function KeshandeApp() {
   const [complexity, setComplexity] = useState<ComplexityLevel>('standard');
   const [studentName, setStudentName] = useState('');
   const [subjectTitle, setSubjectTitle] = useState('');
+  const [solverModel, setSolverModel] = useState({ endpoint: '', model: '', apiKey: '' });
 
   const [isSolving, setIsSolving] = useState(false);
   const [solvingStage, setSolvingStage] = useState('در حال خواندن سوالات و پاسخ‌برگ...');
@@ -323,7 +324,7 @@ export default function KeshandeApp() {
           if (!img) continue;
           const features = extractHandwritingFeaturesFromImage(img);
           dominantHex = features.dominantHex || extractDominantInkColor(img);
-          const weight = 1 / (addedPages + 2);
+          const weight = 1 / (prevStats.pagesAnalyzed + addedPages + 1);
           const blend = (a: number, b: number | undefined) =>
             typeof b === 'number' && Number.isFinite(b) ? a * (1 - weight) + b * weight : a;
           nextStats = {
@@ -523,6 +524,7 @@ export default function KeshandeApp() {
           complexity,
           studentName,
           subjectTitle,
+          solverModel: solverModel.model.trim() ? solverModel : undefined,
         }),
       });
 
@@ -736,6 +738,8 @@ export default function KeshandeApp() {
                 onStudentNameChange={setStudentName}
                 subjectTitle={subjectTitle}
                 onSubjectTitleChange={setSubjectTitle}
+                solverModel={solverModel}
+                onSolverModelChange={setSolverModel}
                 isSolving={isSolving}
                 error={error}
                 onSolve={handleSolve}

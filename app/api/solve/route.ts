@@ -34,6 +34,74 @@ interface SolveRequestBody {
   complexity?: ComplexityLevel;
   studentName?: string;
   subjectTitle?: string;
+  solverModel?: { endpoint?: string; model?: string; apiKey?: string };
+}
+
+async function requestOwnModel(
+  endpoint: string,
+  model: string,
+  apiKey: string,
+  systemInstruction: string,
+  inputParts: Array<{ type: 'text'; text: string } | { type: 'image' | 'document'; mime_type: string; data: string }>,
+  temperature: number
+): Promise<unknown> {
+    const baseUrl = new URL(endpoint);
+  if (baseUrl.protocol !== 'https:' && baseUrl.hostname !== 'localhost' && baseUrl.hostname !== '127.0.0.1') {
+    throw new Error('آدرس مدل باید HTTPS یا localhost باشد.');
+  }
+  if (baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash) {
+    throw new Error('نام کاربری، کلید و پارامترها را در فیلدهای جداگانه وارد کنید؛ URL باید آدرس پایه API باشد.');
+  }
+  const basePath = baseUrl.pathname.replace(/\/$/, '');
+  baseUrl.pathname = `${basePath}/chat/completions`.replace(/\/{2,}/g, '/');
+  const url = baseUrl;
+  const content: Array<Record<string, unknown>> = [];
+  for (const part of inputParts) {
+    if (part.type === 'text') {
+      content.push({ type: 'text', text: part.text });
+      continue;
+    }
+    if (part.type === 'document') {
+      throw new Error('مدل اختصاصی OpenAI-compatible این پیاده‌سازی تصویر را پشتیبانی می‌کند، اما PDF را نه. فایل PDF را به تصویر تبدیل کنید یا از مدل پیش‌فرض استفاده کنید.');
+    }
+    content.push({ type: 'image_url', image_url: { url: `data:${part.mime_type};base64,${part.data}` } });
+  }
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+    },
+    body: JSON.stringify({
+      model,
+      temperature,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemInstruction },
+        { role: 'user', content },
+      ],
+    }),
+    signal: AbortSignal.timeout(55_000),
+  });
+  if (!response.ok) throw new Error(`مدل اختصاصی پاسخ ناموفق داد (${response.status}).`);
+  const data = await response.json();
+  const messageContent = data?.choices?.[0]?.message?.content;
+  if (typeof messageContent !== 'string' && !Array.isArray(messageContent)) {
+    throw new Error('خروجی مدل اختصاصی قابل خواندن نیست.');
+  }
+  return messageContent;
+}
+
+function extractOwnModelText(output: unknown): string {
+  if (typeof output === 'string') return output;
+  if (Array.isArray(output)) {
+    return output
+      .filter((part): part is { type: string; text: string } => typeof part === 'object' && part !== null && 'type' in part && 'text' in part && typeof part.text === 'string')
+      .filter((part) => part.type === 'text')
+      .map((part) => part.text)
+      .join('\n');
+  }
+  return '';
 }
 
 interface RawAiQuestion {
@@ -274,21 +342,38 @@ export async function POST(req: NextRequest) {
 
     const thinkingLevel = body.complexity === 'complex' ? 'high' : 'medium';
 
-    const interaction = await geminiClient.interactions.create({
-      model: SOLVER_MODEL,
-      system_instruction: SYSTEM_INSTRUCTION,
-      input: inputParts,
-      generation_config: { thinking_level: thinkingLevel },
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: RESPONSE_SCHEMA,
-      },
-      store: false,
-    });
-
-    const rawOutput = interaction.output_text ?? '';
-    const parsed = extractJsonFromText<RawAiResponse>(rawOutput);
+    let rawOutput: unknown;
+    if (body.solverModel?.model?.trim()) {
+      if (!body.solverModel.endpoint?.trim()) {
+        return NextResponse.json({ error: 'برای مدل اختصاصی، آدرس پایه API را وارد کنید.' }, { status: 400 });
+      }
+      if ((body.solverModel.apiKey?.length ?? 0) > 4096 || body.solverModel.model.length > 200) {
+        return NextResponse.json({ error: 'شناسه مدل یا کلید API بیش از حد طولانی است.' }, { status: 400 });
+      }
+      rawOutput = await requestOwnModel(
+        body.solverModel.endpoint.trim(),
+        body.solverModel.model.trim(),
+        body.solverModel.apiKey ?? '',
+        SYSTEM_INSTRUCTION,
+        inputParts,
+        thinkingLevel === 'high' ? 0.25 : 0.1
+      );
+    } else {
+      const interaction = await geminiClient.interactions.create({
+        model: SOLVER_MODEL,
+        system_instruction: SYSTEM_INSTRUCTION,
+        input: inputParts,
+        generation_config: { thinking_level: thinkingLevel },
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: RESPONSE_SCHEMA,
+        },
+        store: false,
+      });
+      rawOutput = interaction.output_text ?? '';
+    }
+    const parsed = extractJsonFromText<RawAiResponse>(extractOwnModelText(rawOutput));
 
     if (!parsed || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
       return NextResponse.json(

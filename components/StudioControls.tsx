@@ -126,7 +126,7 @@ export default function StudioControls({
             <div className="flex items-center justify-between">
               <span className="text-[#64748b]">منابع آموزش</span>
               <span className="font-semibold text-[#16202e] tabular-nums">
-                {toPersianDigits(styleModel.stats.sourceCount)} دفتر ({toPersianDigits(styleModel.stats.pagesAnalyzed)} ص)
+                {toPersianDigits(styleModel.stats.pagesAnalyzed)} صفحهٔ تحلیل‌شده
               </span>
             </div>
             <div className="flex items-center justify-between">
@@ -199,8 +199,8 @@ export default function StudioControls({
             )}
             <span>
               {isRetraining
-                ? 'در حال استخراج و بازآموزی شبکه...'
-                : 'افزودن نمونه و بازآموزی شبکه عصبی'}
+                ? 'در حال استخراج ویژگی‌های صفحات و به‌روزرسانی مدل...'
+                : 'افزودن نمونه و به‌روزرسانی مدل دست‌خط'}
             </span>
           </button>
           <input

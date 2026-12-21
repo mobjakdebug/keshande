@@ -33,6 +33,8 @@ interface UploadDeckProps {
   onStudentNameChange: (val: string) => void;
   subjectTitle: string;
   onSubjectTitleChange: (val: string) => void;
+  solverModel: { endpoint: string; model: string; apiKey: string };
+  onSolverModelChange: (value: { endpoint: string; model: string; apiKey: string }) => void;
   isSolving: boolean;
   error: string | null;
   onSolve: () => void;
@@ -58,6 +60,8 @@ export default function UploadDeck({
   onStudentNameChange,
   subjectTitle,
   onSubjectTitleChange,
+  solverModel,
+  onSolverModelChange,
   isSolving,
   error,
   onSolve,
@@ -337,6 +341,15 @@ export default function UploadDeck({
             />
           </div>
         </div>
+        <details className="rounded-lg border border-[#e5e0d5] bg-[#faf9f6] p-2.5">
+          <summary className="cursor-pointer text-xs font-medium text-[#334155]">استفاده از مدل حل اختصاصی (سازگار با OpenAI)</summary>
+          <p className="mt-2 text-[11px] leading-relaxed text-[#64748b]">آدرس پایه API، شناسه مدل و کلید خود را وارد کنید. این تنظیم فقط در حافظه همین صفحه می‌ماند و با هر درخواست امن به سرور فرستاده می‌شود.</p>
+          <div className="mt-2 grid gap-2">
+            <input aria-label="آدرس پایه API مدل" placeholder="https://api.example.com/v1" value={solverModel.endpoint} onChange={(e) => onSolverModelChange({ ...solverModel, endpoint: e.target.value })} className="w-full rounded-lg border border-[#ddd9ce] bg-white px-3 py-2 text-xs" />
+            <input aria-label="شناسه مدل حل" placeholder="model-name" value={solverModel.model} onChange={(e) => onSolverModelChange({ ...solverModel, model: e.target.value })} className="w-full rounded-lg border border-[#ddd9ce] bg-white px-3 py-2 text-xs" />
+            <input aria-label="کلید API مدل" type="password" autoComplete="off" placeholder="کلید API (اختیاری برای مدل محلی)" value={solverModel.apiKey} onChange={(e) => onSolverModelChange({ ...solverModel, apiKey: e.target.value })} className="w-full rounded-lg border border-[#ddd9ce] bg-white px-3 py-2 text-xs" />
+          </div>
+        </details>
       </section>
 
       {error && (
