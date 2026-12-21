@@ -78,7 +78,10 @@ async function requestOwnModel(
       temperature: 1,
       response_format: { type: 'json_object' },
       messages: [
-        { role: 'system', content: systemInstruction },
+        {
+          role: 'system',
+          content: `${systemInstruction}\n\nخروجی را فقط به‌صورت یک شیء JSON معتبر و مطابق ساختار خواسته‌شده برگردان. هیچ متن یا قالب‌بندی‌ای بیرون از JSON ننویس.`,
+        },
         { role: 'user', content },
       ],
     }),
